@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <title>ShopTokenGuard — Offline Shopify Public App Expiring Offline Token Scanner</title>
+  <meta name="description" content="Public Shopify apps still calling Admin APIs with non-expiring offline tokens face App Store delisting on Jan 1, 2027 (403s on Apr 1). Scan your repo ZIP or folder 100% offline for missing expiring=1, refresh handling, and legacy cron/webhook calls.">
+  <link rel="canonical" href="https://tlf2232003-lgtm.github.io/shop-token-guard/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ShopTokenGuard — Offline Shopify Public App Expiring Offline Token Scanner">
+  <meta property="og:description" content="Audit shopify.app.toml, expiring=1 token exchange, refresh_token session schemas, and silent background/webhook callers 100% locally before Jan 1, 2027.">
+  <meta property="og:url" content="https://tlf2232003-lgtm.github.io/shop-token-guard/">
+  <meta property="og:image" content="https://tlf2232003-lgtm.github.io/shop-token-guard/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ShopTokenGuard — Offline Shopify Public App Expiring Offline Token Scanner">
+  <meta name="twitter:description" content="Scan your Shopify public app repo 100% offline for legacy non-expiring offline token calls before Jan 1, 2027.">
+  <meta name="twitter:image" content="https://tlf2232003-lgtm.github.io/shop-token-guard/assets/og-image.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ShopTokenGuard",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web Browser (100% Offline)",
+        "url": "https://tlf2232003-lgtm.github.io/shop-token-guard/",
+        "description": "100% offline browser repo scanner for Shopify public apps migrating to expiring offline access tokens before the Jan 1, 2027 App Store delisting deadline.",
+        "offers": [
+          { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          { "@type": "Offer", "price": "24", "priceCurrency": "USD" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What happens on Jan 1, Jan 15, and Apr 1, 2027 for Shopify public apps?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Per Shopify's changelog, starting Jan 1, 2027 public apps still using non-expiring offline access tokens are delisted from the Shopify App Store and new installs are blocked. Merchant admin warnings appear starting Jan 15, 2027. Existing installs can call affected Admin APIs until Apr 1, 2027, when affected requests with non-expiring offline tokens return HTTP 403."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do unused legacy tokens sitting in my database trigger delisting?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Per Shopify developer forum guidance, delisting checks actual Admin API requests made with non-expiring offline tokens, not idle legacy rows in a database. That makes auditing cron jobs, queues, and webhook workers critical."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does this Jan 1, 2027 deadline apply to custom apps?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The Jan 1, 2027 App Store delisting deadline applies to public apps. Custom apps and merchant-built apps created before Dec 1, 2026 are outside this public-app delisting deadline."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>ShopTokenGuard</span>
+        <span class="badge ok">100% Offline &middot; CSP connect-src 'none'</span>
+      </div>
+      <div>
+        <span id="proStatusBadge" class="badge info">FREE TIER (40-FILE CAP)</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="countdown-strip">
+        <span class="badge danger">Public App Delisting: Jan 1, 2027</span>
+        <span id="countdownValue" class="countdown-num">Calculating countdown...</span>
+        <span style="color:var(--muted);font-size:0.86rem;">Warnings: <strong>Jan 15, 2027</strong> &middot; Admin API 403 cutoff: <strong>Apr 1, 2027</strong></span>
+      </div>
+      <h1>Audit Your Shopify Public App Offline Before Jan 1 Delisting</h1>
+      <p class="lead">
+        Starting <strong>Jan 1, 2027</strong>, public apps still making Admin API calls with non-expiring offline tokens get delisted (merchant warnings Jan 15, 403s Apr 1). Drop your repo folder or <code>.zip</code> locally to catch missing <code>expiring=1</code> flags, session refresh gaps, and hidden cron/webhook calls &mdash; zero code uploaded.
+      </p>
+      <div class="scope-grid">
+        <div class="scope-box">
+          <strong>Official Public App Enforcement Milestones</strong>
+          <ul>
+            <li><strong>Jan 1, 2027:</strong> App Store delisting &amp; new installs blocked for public apps still using non-expiring offline tokens.</li>
+            <li><strong>Jan 15, 2027:</strong> Merchant admin warnings appear.</li>
+            <li><strong>Apr 1, 2027:</strong> Affected Admin API requests with non-expiring offline tokens return HTTP <strong>403</strong>.</li>
+          </ul>
+        </div>
+        <div class="scope-box">
+          <strong>Scope &amp; What Triggers Delisting</strong>
+          <ul>
+            <li>Applies to <strong>public apps</strong> (custom apps &amp; merchant-built apps created before Dec 1, 2026 are outside this public-app deadline).</li>
+            <li>Delisting checks <strong>live Admin API calls</strong> made with non-expiring tokens &mdash; not idle rows sitting unused in your DB. Always audit background jobs, queues, and webhooks!</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>1. Scan Your Shopify App Repo (100% Local)</h2>
+      <p class="sub">Automatically skips <code>node_modules/</code>, <code>.git/</code>, <code>dist/</code>, and <code>build/</code>. Inspects <code>shopify.app.toml</code>, TypeScript/JS/Ruby/Python/PHP code, Prisma/SQL schemas, and <code>package.json</code> in browser memory.</p>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop Shopify repo ZIP or folder">
+        <strong>Drop a repo <code>.zip</code> or select your Shopify App folder</strong>
+        <p>Checks: <code>shopify.app.toml</code> &middot; <code>expiring=1</code> token exchange &middot; <code>refreshToken</code>/<code>expires</code> schema &middot; unrefreshed cron/webhook/queue workers &middot; raw Admin API calls</p>
+        <div class="btn-row">
+          <button type="button" id="btnPickFolder" class="primary">Select Repo Folder</button>
+          <button type="button" id="btnPickFiles">Select ZIP / Files</button>
+          <button type="button" id="btnLoadSample">Load Sample Shopify App Repo</button>
+        </div>
+        <p id="dropStatus" class="status-msg">Ready. Strict CSP blocks all outbound network requests.</p>
+      </div>
+      <input id="fileInput" type="file" multiple class="hidden">
+      <input id="folderInput" type="file" webkitdirectory directory multiple class="hidden">
+    </section>
+
+    <section id="resultsSection" class="card hidden">
+      <h2>2. Migration Readiness Report</h2>
+      <div id="capBanner" class="notice-banner hidden"></div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Readiness Score</div>
+          <div id="kpiScore" class="val ok">--</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Files Scanned</div>
+          <div id="kpiFiles" class="val">0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Critical</div>
+          <div id="kpiCritical" class="val danger">0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">High</div>
+          <div id="kpiHigh" class="val warn">0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Warnings</div>
+          <div id="kpiWarnings" class="val">0</div>
+        </div>
+      </div>
+
+      <div class="btn-row left" style="margin-bottom:16px;">
+        <button type="button" id="btnExportMd" class="primary">Download Audit Report (Markdown &middot; Free)</button>
+        <button type="button" id="btnExportCsv">Download Findings CSV (Pro)</button>
+        <button type="button" id="btnExportJson">Download Audit JSON (Pro)</button>
+        <button type="button" id="btnExportSnippets">Download Migration Snippets Pack (Pro)</button>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn filter-btn active" data-filter="all">All Findings</button>
+        <button type="button" class="tab-btn filter-btn" data-filter="critical">Critical</button>
+        <button type="button" class="tab-btn filter-btn" data-filter="high">High</button>
+        <button type="button" class="tab-btn filter-btn" data-filter="warning">Warnings</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Severity</th>
+              <th>Category</th>
+              <th>Location</th>
+              <th>Matched Code</th>
+              <th>Fix / Recommendation</th>
+            </tr>
+          </thead>
+          <tbody id="findingsTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="proSection" class="card">
+      <h2>ShopTokenGuard Pro &mdash; Unlimited Monorepo Auditor ($24 One-Time)</h2>
+      <div class="pro-box">
+        <div>
+          <p class="sub" style="margin-bottom:6px;">Free scans up to 40 source files and exports Markdown reports. Upgrade once for full production repos &amp; engineering handoff:</p>
+          <ul class="pro-list">
+            <li><strong>Unlimited monorepo folders &amp; ZIP archives</strong> (removes the 40-file free cap)</li>
+            <li><strong>Jira/Linear-ready CSV Findings Matrix &amp; JSON Report</strong> with exact <code>file:line</code> coordinates</li>
+            <li><strong>Migration Snippets Pack</strong> (<code>shopify.app.toml</code> opt-in, <code>expiring=1</code> exchange, Prisma <code>Session</code> schema, and background-job refresh guard)</li>
+            <li><strong>Pre-unlocked standalone offline ZIP</strong> (<code>shoptokenguard-pro-offline-v1.zip</code>) &mdash; run locally forever with zero uploads</li>
+          </ul>
+          <div class="btn-row left">
+            <a id="btnBuyPro" class="btn primary" href="https://soldevtools.sell.app" target="_blank" rel="noopener noreferrer">Get ShopTokenGuard Pro ($24 One-Time)</a>
+          </div>
+        </div>
+        <div>
+          <strong style="font-size:0.9rem;">Already have an unlock code?</strong>
+          <p class="sub" style="margin:4px 0 8px;">Unlocks Pro features locally in this browser (no server check).</p>
+          <div class="unlock-row">
+            <input type="text" id="proCodeInput" placeholder="SHOP-PRO-XXXX" autocomplete="off">
+            <button type="button" id="btnUnlockPro">Unlock</button>
+          </div>
+          <p id="proGateMsg" class="status-msg"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card faq">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>What are the exact Shopify public app dates for expiring offline tokens?</summary>
+        <p>Per Shopify&rsquo;s official changelog: <strong>Jan 1, 2027</strong> delists public apps still using non-expiring offline access tokens and blocks new installs; <strong>Jan 15, 2027</strong> adds merchant admin warnings; <strong>Apr 1, 2027</strong> returns HTTP 403 on affected Admin API calls using non-expiring offline tokens.</p>
+      </details>
+      <details>
+        <summary>Do old unused offline tokens in my database cause delisting?</summary>
+        <p>No. Shopify&rsquo;s developer forum guidance confirms the check looks at actual Admin API requests sent with non-expiring offline tokens, not idle legacy tokens sitting untouched in storage. Focus your audit on background workers, cron jobs, queues, and webhook handlers that still read old session rows.</p>
+      </details>
+      <details>
+        <summary>Does ShopTokenGuard upload my proprietary source code?</summary>
+        <p>Never. ShopTokenGuard enforces <code>Content-Security-Policy: connect-src 'none'</code> in <code>index.html</code> and runs all file parsing inside your local browser memory.</p>
+      </details>
+    </section>
+
+    <footer>
+      <span>ShopTokenGuard &middot; 100% Offline Shopify Expiring Offline Token Scanner</span>
+      <span>Jan 1, 2027 Public App Deadline &middot; Zero Uploads &middot; Independent Developer Tool</span>
+    </footer>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/affiliates.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
